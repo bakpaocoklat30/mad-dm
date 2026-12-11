@@ -1126,8 +1126,8 @@
           </div>
         </div>
 
-        <!-- Opsi 1: Otomatis Windows Registry -->
-        <div style="background: rgba(13, 21, 39, 0.8); border: 1px solid var(--border-bright); border-radius: 8px; padding: 14px;">
+        <!-- Opsi 1: Otomatis Windows Registry (khusus Windows) -->
+        <div id="extWindowsRegistryCard" style="background: rgba(13, 21, 39, 0.8); border: 1px solid var(--border-bright); border-radius: 8px; padding: 14px;">
           <div style="font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 6px; display: flex; align-items: center; gap: 8px;">
             <i class="bi bi-windows" style="color: #38bdf8;"></i> CARA 1: DAFTARKAN OTOMATIS KE WINDOWS REGISTRY
           </div>
@@ -1364,6 +1364,10 @@
         const res = await fetch(`${API_BASE}/api/extension/info`);
         if (res.ok) {
           const data = await res.json();
+          const winCard = document.getElementById('extWindowsRegistryCard');
+          if (winCard) {
+            winCard.style.display = (data.os === 'windows') ? 'block' : 'none';
+          }
           const pathEl = document.getElementById('extPathDisplay');
           const statusEl = document.getElementById('extStatusLabel');
           if (data.found && data.path) {
@@ -1662,10 +1666,26 @@
       document.getElementById('telemetryThreads').textContent = `${totalActiveThreads} THREADS`;
     }
 
+    let sseSource = null;
+    let sseReconnectTimer = null;
+
     function connectSSE() {
+      if (sseSource) {
+        try { sseSource.close(); } catch (e) {}
+        sseSource = null;
+      }
+      if (sseReconnectTimer) {
+        clearTimeout(sseReconnectTimer);
+        sseReconnectTimer = null;
+      }
+
       const eventSource = new EventSource(`${API_BASE}/api/events`);
+      sseSource = eventSource;
+
       eventSource.onopen = () => {
-        document.getElementById('statusDot').className = 'pulse-dot';
+        const dot = document.getElementById('statusDot');
+        dot.className = 'pulse-dot';
+        dot.style.background = '';
         document.getElementById('statusText').textContent = 'TURBO ENGINE ACTIVE';
       };
       eventSource.addEventListener('init', (e) => {
@@ -1685,10 +1705,15 @@
         render();
       });
       eventSource.onerror = () => {
-        document.getElementById('statusDot').className = 'pulse-dot';
-        document.getElementById('statusDot').style.background = '#ff3366';
+        try { eventSource.close(); } catch (e) {}
+        if (sseSource === eventSource) sseSource = null;
+        const dot = document.getElementById('statusDot');
+        dot.className = 'pulse-dot';
+        dot.style.background = '#ff3366';
         document.getElementById('statusText').textContent = 'RECONNECTING...';
-        setTimeout(connectSSE, 2000);
+        if (!sseReconnectTimer) {
+          sseReconnectTimer = setTimeout(connectSSE, 2000);
+        }
       };
     }
 

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, shell } = require('electron');
+const { app, BrowserWindow, shell, Menu } = require('electron');
 const path = require('path');
 const os = require('os');
 const fs = require('fs');
@@ -7,8 +7,23 @@ const http = require('http');
 
 let mainWindow;
 let serverProcess = null;
+let isQuitting = false;
 const SERVER_PORT = 17890;
 const SERVER_URL = `http://127.0.0.1:${SERVER_PORT}`;
+
+// Prevent duplicate instances racing on the same port/state
+const gotTheLock = app.requestSingleInstanceLock();
+if (!gotTheLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.show();
+      mainWindow.focus();
+    }
+  });
+}
 
 function isServerRunning() {
   return new Promise((resolve) => {
@@ -71,6 +86,7 @@ async function startEngine() {
   const logFile = fs.openSync(path.join(stateDir, 'engine.log'), 'a');
 
   try {
+    let serverExited = false;
     serverProcess = spawn(binaryPath, [
       '-port', String(SERVER_PORT),
       '-dir', downloadsDir,
@@ -78,15 +94,23 @@ async function startEngine() {
     ], {
       cwd: os.homedir(),
       stdio: ['ignore', logFile, logFile],
-      detached: false
+      detached: process.platform !== 'win32'
     });
 
     serverProcess.on('error', (err) => {
       console.error('[MAD-DM] Engine spawn error:', err);
+      serverExited = true;
     });
 
-    // Wait up to 3 seconds for server to respond
-    for (let i = 0; i < 30; i++) {
+    serverProcess.on('exit', (code, signal) => {
+      serverExited = true;
+      console.log(`[MAD-DM] Engine exited (code=${code}, signal=${signal})`);
+      serverProcess = null;
+    });
+
+    // Wait up to 10 seconds for server to respond
+    for (let i = 0; i < 100; i++) {
+      if (serverExited) break;
       await new Promise(r => setTimeout(r, 100));
       if (await isServerRunning()) {
         console.log('[MAD-DM] Engine ready and listening!');
@@ -135,7 +159,61 @@ function registerWindowsExtension() {
   } catch (e) {}
 }
 
+function setupApplicationMenu() {
+  if (process.platform !== 'darwin') return;
+
+  const template = [
+    {
+      label: app.name,
+      submenu: [
+        { role: 'about' },
+        { type: 'separator' },
+        { role: 'hide' },
+        { role: 'hideOthers' },
+        { role: 'unhide' },
+        { type: 'separator' },
+        { role: 'quit' }
+      ]
+    },
+    {
+      label: 'Edit',
+      submenu: [
+        { role: 'undo' },
+        { role: 'redo' },
+        { type: 'separator' },
+        { role: 'cut' },
+        { role: 'copy' },
+        { role: 'paste' },
+        { role: 'selectAll' }
+      ]
+    },
+    {
+      label: 'View',
+      submenu: [
+        { role: 'reload' },
+        { role: 'forceReload' },
+        { role: 'toggleDevTools' },
+        { type: 'separator' },
+        { role: 'resetZoom' },
+        { role: 'zoomIn' },
+        { role: 'zoomOut' }
+      ]
+    },
+    {
+      label: 'Window',
+      submenu: [
+        { role: 'minimize' },
+        { role: 'zoom' },
+        { role: 'close' }
+      ]
+    }
+  ];
+
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
+}
+
 async function createWindow() {
+  setupApplicationMenu();
   // Ensure engine daemon is up and running first
   await startEngine();
   registerWindowsExtension();
@@ -184,43 +262,63 @@ async function createWindow() {
   });
 }
 
-function stopEngine() {
+function stopEngine(force = false) {
   if (serverProcess) {
+    const proc = serverProcess;
     try {
       if (process.platform === 'win32') {
         const { execSync } = require('child_process');
-        try { execSync(`taskkill /pid ${serverProcess.pid} /T /F`, { stdio: 'ignore' }); } catch (e) {}
+        try { execSync(`taskkill /pid ${proc.pid} /T /F`, { stdio: 'ignore' }); } catch (e) {}
         try { execSync(`taskkill /F /IM mad-dm-server-windows-amd64.exe /T`, { stdio: 'ignore' }); } catch (e) {}
         try { execSync(`taskkill /F /IM yt-dlp.exe /T`, { stdio: 'ignore' }); } catch (e) {}
         try { execSync(`taskkill /F /IM ffmpeg.exe /T`, { stdio: 'ignore' }); } catch (e) {}
+        serverProcess = null;
       } else {
-        serverProcess.kill('SIGTERM');
-        serverProcess.kill('SIGKILL');
+        const sig = force ? 'SIGKILL' : 'SIGTERM';
+        try {
+          // Kill entire process group (Go server + child yt-dlp/ffmpeg)
+          process.kill(-proc.pid, sig);
+        } catch (e) {
+          try { proc.kill(sig); } catch (err) {}
+        }
+        if (force) serverProcess = null;
       }
     } catch (e) {}
-    serverProcess = null;
   }
 }
 
-app.whenReady().then(createWindow);
+app.whenReady().then(() => {
+  if (gotTheLock) createWindow();
+});
 
 app.on('window-all-closed', () => {
-  stopEngine();
   app.quit();
 });
 
-app.on('before-quit', () => {
-  stopEngine();
+app.on('before-quit', (event) => {
+  if (isQuitting) return;
+  if (serverProcess && process.platform !== 'win32') {
+    event.preventDefault();
+    isQuitting = true;
+    stopEngine(false); // Send SIGTERM so Go server pauses active downloads cleanly
+    setTimeout(() => {
+      stopEngine(true); // Force SIGKILL if still running
+      app.quit();
+    }, 600);
+    return;
+  }
+  isQuitting = true;
+  stopEngine(true);
 });
 
 app.on('will-quit', () => {
-  stopEngine();
+  stopEngine(true);
 });
 
 process.on('exit', () => {
-  stopEngine();
+  stopEngine(true);
 });
 
 app.on('activate', () => {
-  if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  if (gotTheLock && BrowserWindow.getAllWindows().length === 0) createWindow();
 });

@@ -202,13 +202,31 @@ func (s *Server) handleExtensionLaunch(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	} else if runtime.GOOS == "darwin" {
+		home, _ := os.UserHomeDir()
+		var candidates []string
 		switch targetBrowser {
 		case "edge":
-			browserExe = "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"
+			candidates = []string{
+				"/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+				filepath.Join(home, "Applications", "Microsoft Edge.app", "Contents", "MacOS", "Microsoft Edge"),
+			}
 		case "brave":
-			browserExe = "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"
+			candidates = []string{
+				"/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+				filepath.Join(home, "Applications", "Brave Browser.app", "Contents", "MacOS", "Brave Browser"),
+			}
 		default:
-			browserExe = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+			candidates = []string{
+				"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+				filepath.Join(home, "Applications", "Google Chrome.app", "Contents", "MacOS", "Google Chrome"),
+				"/Applications/Chromium.app/Contents/MacOS/Chromium",
+			}
+		}
+		for _, c := range candidates {
+			if _, err := os.Stat(c); err == nil {
+				browserExe = c
+				break
+			}
 		}
 	} else {
 		switch targetBrowser {
