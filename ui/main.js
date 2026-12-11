@@ -218,13 +218,18 @@ async function createWindow() {
   await startEngine();
   registerWindowsExtension();
 
+  const isMac = process.platform === 'darwin';
   mainWindow = new BrowserWindow({
-    width: 1020,
-    height: 680,
+    width: 1040,
+    height: 700,
     minWidth: 840,
     minHeight: 540,
-    title: 'MAD-DM | Hyper-Speed Multi-Thread Downloader',
-    backgroundColor: '#040711',
+    title: 'MAD-DM',
+    backgroundColor: '#111318',
+    ...(isMac ? {
+      titleBarStyle: 'hiddenInset',
+      trafficLightPosition: { x: 16, y: 16 },
+    } : {}),
     show: false,
     webPreferences: {
       nodeIntegration: false,

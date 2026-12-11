@@ -3,781 +3,942 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MAD-DM | Hyper-Speed Multi-Thread Downloader</title>
+  <title>MAD-DM</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <style>
     :root {
-      --bg-dark: #040711;
-      --bg-panel: #0a0f1d;
-      --bg-card: #0d1527;
-      --bg-card-hover: #111c34;
-      --border-subtle: #162238;
-      --border-bright: #1e3a5f;
-      --cyan-neon: #00f0ff;
-      --cyan-glow: rgba(0, 240, 255, 0.35);
-      --purple-neon: #a855f7;
-      --green-neon: #00ff88;
-      --green-glow: rgba(0, 255, 136, 0.3);
-      --red-neon: #ff3366;
-      --text-main: #f8fafc;
-      --text-dim: #94a3b8;
-      --font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', Menlo, monospace;
+      --bg-canvas: #111318;
+      --bg-sidebar: #161920;
+      --bg-toolbar: rgba(22, 25, 32, 0.88);
+      --bg-surface: #1b1f28;
+      --bg-surface-hover: #222733;
+      --bg-elevated: #1e222c;
+      --bg-input: #0e1015;
+      --border-hairline: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --accent-blue: #0066dd;
+      --accent-blue-hover: #0055c4;
+      --accent-blue-text: #4da3ff;
+      --accent-blue-tint: rgba(10, 132, 255, 0.15);
+      --accent-green: #30d158;
+      --accent-green-tint: rgba(48, 209, 88, 0.14);
+      --accent-red: #ff453a;
+      --accent-red-tint: rgba(255, 69, 58, 0.14);
+      --accent-purple: #7c3aed;
+      --accent-purple-tint: rgba(191, 90, 242, 0.15);
+      --accent-amber: #ffd60a;
+      --accent-cyan: #5ac8fa;
+      --text-primary: #f5f5f7;
+      --text-secondary: #b4b8c2;
+      --text-tertiary: #949ba8;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-sheet: 0 24px 60px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.1);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    
+
+    ::selection {
+      background: rgba(10, 132, 255, 0.35);
+      color: #fff;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 99px;
+      border: 2px solid transparent;
+      background-clip: content-box;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 255, 255, 0.28);
+      border: 2px solid transparent;
+      background-clip: content-box;
+    }
+
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg-dark);
-      color: var(--text-main);
+      font-family: var(--font-sans);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
       display: flex;
       height: 100vh;
       overflow: hidden;
       user-select: none;
+      -webkit-font-smoothing: antialiased;
     }
 
-    /* Scanline & Subtle Cyber Grid overlay */
-    body::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(rgba(0, 240, 255, 0.02) 1px, transparent 1px),
-                  linear-gradient(90deg, rgba(0, 240, 255, 0.02) 1px, transparent 1px);
-      background-size: 32px 32px;
-      pointer-events: none;
-      z-index: 999;
+    button, input, select {
+      font-family: inherit;
     }
 
-    /* Sidebar */
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--accent-blue);
+      outline-offset: 2px;
+    }
+
+    /* Sidebar (macOS Source List) */
     .sidebar {
-      width: 220px;
-      background: var(--bg-panel);
-      border-right: 1px solid var(--border-subtle);
+      width: 228px;
+      flex-shrink: 0;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border-hairline);
       display: flex;
       flex-direction: column;
-      padding: 24px 14px 16px 14px;
-      z-index: 10;
+      padding: 18px 12px 14px 12px;
       -webkit-app-region: drag;
+    }
+
+    body.is-mac .sidebar {
+      padding-top: 48px;
     }
 
     .brand {
       display: flex;
       align-items: center;
       gap: 10px;
-      font-size: 18px;
-      font-weight: 900;
-      letter-spacing: 1.5px;
-      color: #fff;
-      margin-bottom: 24px;
-      padding-left: 6px;
+      padding: 0 8px 16px 8px;
+      margin-bottom: 6px;
+      border-bottom: 1px solid var(--border-hairline);
     }
 
     .brand-logo {
       width: 28px;
       height: 28px;
-      background: linear-gradient(135deg, var(--cyan-neon), var(--purple-neon));
-      border-radius: 6px;
+      background: var(--accent-blue);
+      border-radius: 7px;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: #000;
-      font-weight: 900;
-      box-shadow: 0 0 14px var(--cyan-glow);
+      color: #fff;
+      font-size: 15px;
+      box-shadow: 0 2px 8px rgba(10, 132, 255, 0.35);
     }
 
-    .engine-badge {
-      font-family: var(--font-mono);
-      font-size: 9px;
-      padding: 2px 6px;
-      background: rgba(0, 240, 255, 0.1);
-      border: 1px solid rgba(0, 240, 255, 0.3);
-      color: var(--cyan-neon);
-      border-radius: 4px;
-      letter-spacing: 0.5px;
-      margin-top: 2px;
+    .brand-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      color: var(--text-primary);
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-tertiary);
+    }
+
+    .sidebar-section-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-tertiary);
+      padding: 14px 10px 6px 10px;
+      letter-spacing: 0.2px;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      -webkit-app-region: no-drag;
     }
 
     .nav-btn {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 10px 14px;
-      border-radius: 8px;
-      color: var(--text-dim);
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: 7px;
+      color: var(--text-secondary);
       background: transparent;
-      border: 1px solid transparent;
+      border: none;
       cursor: pointer;
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 500;
       width: 100%;
       text-align: left;
-      margin-bottom: 5px;
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-      -webkit-app-region: no-drag;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .nav-btn-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .nav-btn i {
+      font-size: 14px;
+      width: 16px;
+      text-align: center;
+      flex-shrink: 0;
     }
 
     .nav-btn:hover {
-      color: #fff;
+      color: var(--text-primary);
       background: rgba(255, 255, 255, 0.05);
-      border-color: var(--border-subtle);
     }
 
     .nav-btn.active {
-      color: var(--cyan-neon);
-      background: rgba(0, 240, 255, 0.08);
-      border-color: rgba(0, 240, 255, 0.3);
-      box-shadow: 0 0 15px rgba(0, 240, 255, 0.1);
+      color: #fff;
+      background: rgba(255, 255, 255, 0.1);
+      font-weight: 600;
     }
 
-    .nav-btn i { font-size: 15px; }
+    .nav-btn.active i {
+      color: var(--accent-blue);
+    }
 
-    .engine-telemetry-box {
-      margin-top: auto;
-      background: #060913;
-      border: 1px solid var(--border-bright);
-      border-radius: 10px;
-      padding: 12px;
+    .nav-count {
       font-family: var(--font-mono);
-      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      color: var(--text-tertiary);
+      padding: 1px 6px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .nav-btn.active .nav-count {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    /* Bottom Engine Status Dock */
+    .engine-dock {
+      margin-top: auto;
+      padding: 12px;
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
       -webkit-app-region: no-drag;
-    }
-
-    .telemetry-row {
-      display: flex;
-      justify-content: space-between;
-      color: var(--text-dim);
-    }
-
-    .telemetry-row span.val {
-      color: var(--cyan-neon);
-      font-weight: 700;
     }
 
     .status-indicator {
       display: flex;
       align-items: center;
-      gap: 6px;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--green-neon);
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
     }
 
     .pulse-dot {
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: var(--green-neon);
-      box-shadow: 0 0 10px var(--green-neon);
-      animation: pulse 1.5s infinite;
+      background: var(--accent-green);
+      flex-shrink: 0;
     }
 
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(0.85); }
+    .engine-meta-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-tertiary);
+      font-variant-numeric: tabular-nums;
     }
 
-    /* Main Container */
+    .engine-meta-row span.val {
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+    }
+
+    .btn-quit-dock {
+      margin-top: 2px;
+      width: 100%;
+      padding: 6px 10px;
+      background: transparent;
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .btn-quit-dock:hover {
+      background: var(--accent-red-tint);
+      border-color: rgba(255, 69, 58, 0.35);
+      color: var(--accent-red);
+    }
+
+    /* Main Workspace */
     .main {
       flex: 1;
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      position: relative;
+      min-width: 0;
     }
 
-    /* HUD Topbar / Speed Reactor Header */
-    .telemetry-hud {
-      background: linear-gradient(180deg, rgba(10, 16, 32, 0.95), rgba(6, 10, 20, 0.98));
-      border-bottom: 1px solid var(--border-bright);
-      padding: 14px 24px;
-      display: grid;
-      grid-template-columns: 260px 1fr auto;
-      gap: 20px;
+    /* Unified macOS Toolbar */
+    .toolbar {
+      height: 56px;
+      flex-shrink: 0;
+      background: var(--bg-toolbar);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border-hairline);
+      padding: 0 20px;
+      display: flex;
       align-items: center;
-      backdrop-filter: blur(12px);
+      justify-content: space-between;
+      gap: 16px;
       -webkit-app-region: drag;
     }
 
-    /* Speed Dial / Tachometer Display */
-    .speed-tachometer {
+    .toolbar-left {
       display: flex;
       align-items: center;
       gap: 14px;
+      min-width: 0;
       -webkit-app-region: no-drag;
     }
 
-    .speed-gauge-number {
+    .view-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .speed-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-hairline);
+      border-radius: 99px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .speed-pill-main {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
       font-family: var(--font-mono);
-      font-size: 32px;
-      font-weight: 900;
-      color: #fff;
-      letter-spacing: -1px;
-      line-height: 1;
-      text-shadow: 0 0 20px var(--cyan-glow);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent-cyan);
     }
 
-    .speed-gauge-unit {
-      font-size: 13px;
-      font-weight: 800;
-      color: var(--cyan-neon);
-      letter-spacing: 0.5px;
+    .speed-pill-peak {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      border-left: 1px solid var(--border-hairline);
+      padding-left: 10px;
     }
 
-    .speed-meta {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      color: var(--text-dim);
-      margin-top: 3px;
+    .sparkline-box {
+      width: 96px;
+      height: 28px;
+      padding: 4px 8px;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border-hairline);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
     }
 
-    /* Oscilloscope Live Graph Canvas */
-    .oscilloscope-box {
-      height: 48px;
-      background: rgba(0, 0, 0, 0.4);
-      border: 1px solid var(--border-subtle);
-      border-radius: 8px;
-      position: relative;
-      overflow: hidden;
-      -webkit-app-region: no-drag;
-    }
-
-    .oscilloscope-canvas {
+    .sparkline-canvas {
       width: 100%;
       height: 100%;
       display: block;
     }
 
-    .oscilloscope-label {
-      position: absolute;
-      top: 4px;
-      left: 8px;
-      font-family: var(--font-mono);
-      font-size: 9px;
-      color: rgba(0, 240, 255, 0.6);
-      text-transform: uppercase;
-      letter-spacing: 1px;
-    }
-
-    /* Turbo Add Button */
-    .btn-turbo {
-      background: linear-gradient(135deg, #00f0ff, #0077ff);
-      color: #000;
-      border: none;
-      padding: 10px 18px;
-      border-radius: 8px;
-      font-weight: 800;
-      font-size: 13px;
-      letter-spacing: 0.5px;
-      cursor: pointer;
-      display: inline-flex;
+    .toolbar-actions {
+      display: flex;
       align-items: center;
       gap: 8px;
-      box-shadow: 0 0 20px rgba(0, 240, 255, 0.4);
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
       -webkit-app-region: no-drag;
     }
 
-    .btn-turbo:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 0 28px rgba(0, 240, 255, 0.65);
-      filter: brightness(1.1);
+    .btn-toolbar {
+      height: 30px;
+      padding: 0 11px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-primary);
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
     }
 
-    /* Content Area */
+    .btn-toolbar:hover {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: var(--border-strong);
+    }
+
+    .btn-primary {
+      height: 30px;
+      padding: 0 13px;
+      background: var(--accent-blue);
+      border: none;
+      color: #fff;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-blue-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    /* Quick-Add URL Bar (1-click macOS workflow) */
+    .quickbar-wrap {
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border-hairline);
+      background: rgba(255, 255, 255, 0.015);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .quickbar-input-box {
+      flex: 1;
+      min-width: 240px;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .quickbar-input-box i {
+      position: absolute;
+      left: 11px;
+      color: var(--text-tertiary);
+      font-size: 13px;
+      pointer-events: none;
+    }
+
+    .quickbar-input {
+      width: 100%;
+      height: 34px;
+      padding: 0 12px 0 32px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      color: var(--text-primary);
+      font-size: 13px;
+    }
+
+    .quickbar-input::placeholder {
+      color: var(--text-tertiary);
+    }
+
+    .quickbar-select {
+      height: 34px;
+      padding: 0 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .quickbar-btn-playlist {
+      height: 34px;
+      padding: 0 12px;
+      background: var(--accent-purple-tint);
+      border: 1px solid rgba(191, 90, 242, 0.35);
+      color: #d896ff;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .quickbar-btn-playlist:hover {
+      background: rgba(191, 90, 242, 0.25);
+    }
+
+    /* Transfer List */
     .content {
       flex: 1;
       overflow-y: auto;
-      padding: 20px 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-
-    /* Task Card - Reactor Style */
-    .task-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      border-radius: 12px;
       padding: 16px 20px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-      transition: all 0.2s ease;
-      position: relative;
-      overflow: hidden;
+      gap: 10px;
     }
 
-    .task-card::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 3px;
-      height: 100%;
-      background: var(--cyan-neon);
-      box-shadow: 0 0 12px var(--cyan-neon);
-      opacity: 0;
-      transition: opacity 0.2s;
-    }
-
-    .task-card.active-download::before {
-      opacity: 1;
+    .task-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: background 0.15s ease, border-color 0.15s ease;
     }
 
     .task-card:hover {
-      background: var(--bg-card-hover);
-      border-color: var(--border-bright);
-      transform: translateY(-1px);
+      background: var(--bg-surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    .task-card.active-download {
+      border-color: rgba(10, 132, 255, 0.35);
     }
 
     .task-header {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
+      gap: 14px;
     }
 
     .task-title-group {
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
     }
 
     .task-icon-box {
-      width: 40px;
-      height: 40px;
-      border-radius: 10px;
-      background: rgba(0, 240, 255, 0.08);
-      border: 1px solid rgba(0, 240, 255, 0.2);
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-hairline);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 20px;
-      color: var(--cyan-neon);
-      box-shadow: 0 0 15px rgba(0, 240, 255, 0.1);
+      font-size: 17px;
+      color: var(--accent-blue);
+    }
+
+    .task-card.is-completed .task-icon-box {
+      color: var(--accent-green);
+      background: var(--accent-green-tint);
+      border-color: rgba(48, 209, 88, 0.25);
+    }
+
+    .task-card.is-error .task-icon-box {
+      color: var(--accent-red);
+      background: var(--accent-red-tint);
+      border-color: rgba(255, 69, 58, 0.25);
+    }
+
+    .task-title-col {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .task-name-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
     }
 
     .task-name {
-      font-size: 15px;
-      font-weight: 700;
-      color: #fff;
-      word-break: break-all;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    .task-tags {
+    .task-sub-meta {
       display: flex;
+      align-items: center;
+      flex-wrap: wrap;
       gap: 8px;
       margin-top: 4px;
-      align-items: center;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge-pill {
       font-family: var(--font-mono);
-      font-size: 11px;
-    }
-
-    .tag {
-      padding: 2px 7px;
-      border-radius: 4px;
+      font-size: 10px;
       font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-secondary);
+      flex-shrink: 0;
     }
 
-    .tag-threads {
-      background: rgba(168, 85, 247, 0.15);
-      border: 1px solid rgba(168, 85, 247, 0.4);
-      color: #c084fc;
-    }
-
-    .tag-resumable {
-      background: rgba(0, 255, 136, 0.1);
-      border: 1px solid rgba(0, 255, 136, 0.3);
-      color: var(--green-neon);
-    }
+    .badge-pill.mp4 { background: rgba(10, 132, 255, 0.16); color: #64b5ff; }
+    .badge-pill.mp3 { background: rgba(90, 200, 250, 0.16); color: var(--accent-cyan); }
+    .badge-pill.flac { background: var(--accent-green-tint); color: var(--accent-green); }
+    .badge-pill.resolution { background: var(--accent-purple-tint); color: #d896ff; }
+    .badge-pill.merged { background: var(--accent-green-tint); color: var(--accent-green); }
 
     .task-actions {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
+      flex-shrink: 0;
     }
 
     .action-btn {
-      background: #0f182c;
-      border: 1px solid var(--border-bright);
-      color: var(--text-main);
-      width: 34px;
-      height: 34px;
-      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 14px;
-      transition: all 0.15s;
+      font-size: 13px;
+      transition: all 0.14s ease;
     }
 
     .action-btn:hover {
-      background: #1a284a;
-      border-color: var(--cyan-neon);
-      color: var(--cyan-neon);
-      box-shadow: 0 0 10px var(--cyan-glow);
+      background: rgba(255, 255, 255, 0.12);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
     }
 
     .action-btn.danger:hover {
-      background: #3c0c1b;
-      border-color: var(--red-neon);
-      color: var(--red-neon);
-      box-shadow: 0 0 10px rgba(255, 51, 102, 0.4);
+      background: var(--accent-red-tint);
+      border-color: rgba(255, 69, 58, 0.35);
+      color: var(--accent-red);
     }
 
-    /* Main Progress Laser Bar */
-    .progress-section {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .laser-progress-bar {
-      height: 8px;
-      background: #060b17;
-      border: 1px solid #13223f;
-      border-radius: 6px;
-      overflow: hidden;
-      position: relative;
-    }
-
-    .laser-fill {
-      height: 100%;
-      background: linear-gradient(90deg, #0077ff, #00f0ff, #a855f7);
-      background-size: 200% 100%;
-      border-radius: 6px;
-      transition: width 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-      box-shadow: 0 0 14px var(--cyan-glow);
-      animation: laserGaze 2s linear infinite;
-    }
-
-    @keyframes laserGaze {
-      0% { background-position: 0% 0%; }
-      100% { background-position: 200% 0%; }
-    }
-
-    /* THREAD CHUNK MATRIX VISUALIZER (Killer Feature) */
-    .thread-matrix-box {
-      background: #060b17;
-      border: 1px solid var(--border-subtle);
-      border-radius: 8px;
-      padding: 10px 12px;
+    /* Progress Bar */
+    .progress-wrap {
       display: flex;
       flex-direction: column;
       gap: 6px;
     }
 
-    .thread-matrix-header {
-      display: flex;
-      justify-content: space-between;
-      font-family: var(--font-mono);
-      font-size: 10px;
-      color: var(--text-dim);
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    .thread-lanes-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(24px, 1fr));
-      gap: 4px;
-      height: 18px;
-    }
-
-    .thread-block {
-      background: #0f192d;
-      border-radius: 3px;
-      position: relative;
+    .progress-track {
+      height: 5px;
+      background: rgba(255, 255, 255, 0.07);
+      border-radius: 99px;
       overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.05);
-      display: flex;
-      align-items: flex-end;
     }
 
-    .thread-fill {
-      width: 100%;
-      background: var(--cyan-neon);
-      box-shadow: 0 0 6px var(--cyan-glow);
-      transition: height 0.25s ease-out;
+    .progress-fill {
+      height: 100%;
+      background: var(--accent-blue);
+      border-radius: 99px;
+      transition: width 0.25s ease;
     }
 
-    .thread-block.completed .thread-fill {
-      background: var(--green-neon);
-      box-shadow: 0 0 6px var(--green-glow);
+    .task-card.is-completed .progress-fill {
+      background: var(--accent-green);
     }
 
-    .thread-block.active {
-      border-color: rgba(0, 240, 255, 0.6);
-      animation: pulseThread 1s infinite alternate;
+    .task-card.is-error .progress-fill {
+      background: var(--accent-red);
     }
 
-    @keyframes pulseThread {
-      from { box-shadow: inset 0 0 2px var(--cyan-neon); }
-      to { box-shadow: inset 0 0 8px var(--cyan-neon); }
-    }
-
-    /* Telemetry metrics bar */
-    .metrics-bar {
+    .metrics-row {
       display: flex;
       justify-content: space-between;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--text-dim);
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+      gap: 12px;
     }
 
-    .metrics-bar b {
-      color: #fff;
+    .metrics-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
     }
 
     .metrics-speed {
-      color: var(--cyan-neon) !important;
-      font-weight: 700;
+      color: var(--accent-cyan);
+      font-family: var(--font-mono);
+      font-weight: 600;
     }
 
-    /* Category Badges */
-    .tag-category {
-      background: rgba(255, 255, 255, 0.05);
-      border-color: rgba(255, 255, 255, 0.15);
-      color: #e2e8f0;
-      font-weight: 700;
-    }
-    .tag-category.video {
-      background: rgba(0, 240, 255, 0.12);
-      border-color: rgba(0, 240, 255, 0.4);
-      color: var(--cyan-neon);
-    }
-    .tag-category.audio {
-      background: rgba(0, 255, 136, 0.12);
-      border-color: rgba(0, 255, 136, 0.4);
-      color: var(--green-neon);
-    }
-    .tag-category.documents {
-      background: rgba(56, 189, 248, 0.12);
-      border-color: rgba(56, 189, 248, 0.4);
-      color: #38bdf8;
-    }
-    .tag-category.program {
-      background: rgba(255, 0, 85, 0.12);
-      border-color: rgba(255, 0, 85, 0.4);
-      color: var(--magenta-neon);
-    }
-    .tag-category.archive {
-      background: rgba(250, 204, 21, 0.12);
-      border-color: rgba(250, 204, 21, 0.4);
-      color: #facc15;
+    /* Compact Thread Activity Strip */
+    .thread-strip {
+      display: flex;
+      gap: 3px;
+      height: 6px;
+      align-items: stretch;
     }
 
-    /* Modal */
-    .modal-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.85);
-      backdrop-filter: blur(8px);
+    .thread-seg {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .thread-seg-fill {
+      height: 100%;
+      background: var(--accent-blue);
+      transition: width 0.2s ease;
+    }
+
+    .thread-seg.done .thread-seg-fill {
+      background: var(--accent-green);
+    }
+
+    .task-error-msg {
+      font-size: 11.5px;
+      color: var(--accent-red);
+      background: var(--accent-red-tint);
+      padding: 6px 10px;
+      border-radius: 6px;
+    }
+
+    /* Empty State */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      z-index: 1000;
+      flex: 1;
+      min-height: 280px;
+      text-align: center;
+      color: var(--text-secondary);
+      gap: 10px;
+      padding: 32px;
     }
 
-    .modal-box {
-      background: #0d1527;
-      border: 1px solid var(--border-bright);
+    .empty-icon {
+      width: 52px;
+      height: 52px;
       border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-hairline);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      color: var(--text-tertiary);
+      margin-bottom: 4px;
+    }
+
+    .empty-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .empty-desc {
+      font-size: 13px;
+      color: var(--text-tertiary);
+      max-width: 380px;
+      line-height: 1.5;
+    }
+
+    .kbd {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-secondary);
+    }
+
+    /* Modals (macOS Sheet Style) */
+    .modal-backdrop, .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.62);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+
+    .modal-box, .modal-card {
+      background: var(--bg-elevated);
+      border-radius: var(--radius-lg);
       width: 500px;
-      padding: 24px;
-      box-shadow: 0 0 50px rgba(0, 240, 255, 0.2);
+      max-width: 94vw;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px 22px;
+      box-shadow: var(--shadow-sheet);
     }
 
     .modal-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 20px;
+      margin-bottom: 16px;
     }
 
     .modal-title {
-      font-size: 16px;
-      font-weight: 800;
-      letter-spacing: 0.5px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
       display: flex;
       align-items: center;
       gap: 8px;
-      color: var(--cyan-neon);
+    }
+
+    .close-btn {
+      background: rgba(255, 255, 255, 0.07);
+      border: none;
+      color: var(--text-secondary);
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .close-btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
     }
 
     .form-group {
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .form-group label {
       display: block;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--text-dim);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
       margin-bottom: 6px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
     }
 
-    .form-group input, .form-group select {
+    .form-group input[type="text"],
+    .form-group select {
       width: 100%;
-      padding: 10px 14px;
-      background: #060b17;
-      border: 1px solid var(--border-bright);
+      background: var(--bg-input);
+      border: 1px solid var(--border-hairline);
+      color: var(--text-primary);
+      padding: 9px 12px;
       border-radius: 8px;
-      color: #fff;
       font-size: 13px;
-      font-family: var(--font-mono);
-    }
-
-    .form-group input:focus, .form-group select:focus {
-      outline: none;
-      border-color: var(--cyan-neon);
-      box-shadow: 0 0 12px var(--cyan-glow);
     }
 
     .modal-footer {
       display: flex;
       justify-content: flex-end;
-      gap: 12px;
-      margin-top: 24px;
+      gap: 8px;
+      margin-top: 18px;
     }
 
     .btn-secondary {
-      background: #111a31;
-      color: var(--text-main);
-      border: 1px solid var(--border-bright);
-      padding: 10px 18px;
-      border-radius: 8px;
+      height: 32px;
+      padding: 0 14px;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--text-primary);
+      border: 1px solid var(--border-hairline);
+      border-radius: 7px;
       cursor: pointer;
-      font-weight: 700;
-      font-size: 13px;
+      font-weight: 500;
+      font-size: 12.5px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
-    /* Format Selector & Badges */
-    .format-selector {
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    /* Segmented Controls */
+    .format-selector, .resolution-selector {
       display: flex;
-      gap: 8px;
-      margin-top: 6px;
+      gap: 4px;
+      padding: 3px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-hairline);
+      border-radius: 8px;
     }
 
-    .format-option {
+    .format-option, .res-option {
       flex: 1;
-      padding: 8px 12px;
-      background: #060b17;
-      border: 1px solid var(--border-bright);
-      border-radius: 8px;
-      color: var(--text-dim);
-      font-size: 11px;
-      font-weight: 700;
-      font-family: var(--font-mono);
+      padding: 6px 10px;
+      border-radius: 6px;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: all 0.2s ease;
-      user-select: none;
+      transition: background 0.15s ease, color 0.15s ease;
     }
 
-    .format-option:hover {
-      border-color: var(--cyan-neon);
+    .format-option:hover, .res-option:hover {
+      color: var(--text-primary);
+    }
+
+    .format-option.active, .res-option.active {
+      background: rgba(255, 255, 255, 0.12);
       color: #fff;
-    }
-
-    .format-option.active {
-      background: rgba(0, 240, 255, 0.15);
-      border-color: var(--cyan-neon);
-      color: var(--cyan-neon);
-      box-shadow: 0 0 10px rgba(0, 240, 255, 0.25);
-    }
-
-    .badge-format {
-      font-size: 9px;
-      font-family: var(--font-mono);
-      font-weight: 800;
-      padding: 2px 6px;
-      border-radius: 4px;
-      background: rgba(255, 0, 85, 0.15);
-      border: 1px solid var(--magenta-neon);
-      color: var(--magenta-neon);
-      letter-spacing: 0.5px;
-      margin-right: 6px;
-      display: inline-block;
-    }
-
-    .badge-format.mp3 {
-      background: rgba(0, 240, 255, 0.15);
-      border-color: var(--cyan-neon);
-      color: var(--cyan-neon);
-    }
-
-    .badge-format.flac {
-      background: rgba(57, 255, 20, 0.15);
-      border-color: var(--green-neon);
-      color: var(--green-neon);
-    }
-
-    .badge-format.resolution {
-      background: rgba(168, 85, 247, 0.15);
-      border-color: var(--purple-neon);
-      color: var(--purple-neon);
-    }
-
-    /* Resolution Selector */
-    .resolution-selector {
-      display: flex;
-      gap: 6px;
-      margin-top: 6px;
-      flex-wrap: wrap;
-    }
-
-    .res-option {
-      flex: 1;
-      min-width: 65px;
-      padding: 6px 10px;
-      background: #060b17;
-      border: 1px solid var(--border-bright);
-      border-radius: 6px;
-      color: var(--text-dim);
-      font-size: 11px;
-      font-weight: 700;
-      font-family: var(--font-mono);
-      cursor: pointer;
-      text-align: center;
-      transition: all 0.2s ease;
-      user-select: none;
-    }
-
-    .res-option:hover {
-      border-color: var(--cyan-neon);
-      color: #fff;
-    }
-
-    .res-option.active {
-      background: rgba(0, 240, 255, 0.15);
-      border-color: var(--cyan-neon);
-      color: var(--cyan-neon);
-      box-shadow: 0 0 10px rgba(0, 240, 255, 0.25);
+      font-weight: 600;
     }
 
     .playlist-item-row {
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 8px 10px;
-      border-bottom: 1px solid rgba(255,255,255,0.05);
-      font-size: 12px;
-      transition: background 0.15s ease;
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border-hairline);
+      font-size: 12.5px;
+    }
+
+    .playlist-item-row:last-child {
+      border-bottom: none;
     }
 
     .playlist-item-row:hover {
-      background: rgba(0, 240, 255, 0.05);
+      background: rgba(255, 255, 255, 0.04);
     }
 
     .playlist-item-title {
@@ -785,12 +946,13 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      color: #fff;
+      color: var(--text-primary);
     }
 
     .playlist-item-duration {
       font-family: var(--font-mono);
-      color: var(--text-dim);
+      font-variant-numeric: tabular-nums;
+      color: var(--text-tertiary);
       font-size: 11px;
     }
 
@@ -802,137 +964,146 @@
     @keyframes spin {
       100% { transform: rotate(360deg); }
     }
-
-    .empty-state {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      height: 320px;
-      color: var(--text-dim);
-      gap: 14px;
-      font-family: var(--font-mono);
-    }
-
-    .empty-icon {
-      font-size: 54px;
-      color: rgba(0, 240, 255, 0.2);
-    }
   </style>
 </head>
 <body>
 
-  <!-- Sidebar -->
+  <!-- Left Sidebar (macOS Source List) -->
   <aside class="sidebar">
     <div class="brand">
-      <div class="brand-logo"><i class="bi bi-lightning-fill"></i></div>
+      <div class="brand-logo"><i class="bi bi-lightning-charge-fill"></i></div>
       <div>
-        <div>MAD-DM</div>
-        <div class="engine-badge">PARALLEL ENGINE</div>
+        <div class="brand-title">MAD-DM</div>
+        <div class="brand-sub">Download Accelerator</div>
       </div>
     </div>
 
-    <button class="nav-btn active" onclick="setFilter('all')">
-      <i class="bi bi-cpu"></i> All Tasks
-    </button>
-    <button class="nav-btn" onclick="setFilter('downloading')">
-      <i class="bi bi-activity"></i> Active Downloading
-    </button>
-    <button class="nav-btn" onclick="setFilter('paused')">
-      <i class="bi bi-pause-circle"></i> Paused
-    </button>
-    <button class="nav-btn" onclick="setFilter('completed')">
-      <i class="bi bi-check-all"></i> Finished
-    </button>
-
-    <button class="nav-btn" onclick="openExtensionModal()" style="border: 1px dashed rgba(0, 240, 255, 0.45); background: rgba(0, 240, 255, 0.08); color: var(--cyan-neon); margin: 6px 0;">
-      <i class="bi bi-puzzle-fill" style="color: var(--cyan-neon)"></i> Browser Extension
-    </button>
-
-    <div style="font-family: var(--font-mono); font-size: 10px; font-weight: 700; color: var(--text-dim); margin: 18px 0 8px 12px; letter-spacing: 1px;">
-      CATEGORIES
+    <div class="sidebar-section-label">Transfers</div>
+    <div class="nav-list">
+      <button class="nav-btn active" id="nav_all" onclick="setFilter('all', this)">
+        <span class="nav-btn-left"><i class="bi bi-inbox-fill"></i> All Transfers</span>
+        <span class="nav-count" id="count_all">0</span>
+      </button>
+      <button class="nav-btn" id="nav_downloading" onclick="setFilter('downloading', this)">
+        <span class="nav-btn-left"><i class="bi bi-arrow-down-circle-fill"></i> Downloading</span>
+        <span class="nav-count" id="count_downloading">0</span>
+      </button>
+      <button class="nav-btn" id="nav_paused" onclick="setFilter('paused', this)">
+        <span class="nav-btn-left"><i class="bi bi-pause-circle-fill"></i> Paused</span>
+        <span class="nav-count" id="count_paused">0</span>
+      </button>
+      <button class="nav-btn" id="nav_completed" onclick="setFilter('completed', this)">
+        <span class="nav-btn-left"><i class="bi bi-check-circle-fill"></i> Completed</span>
+        <span class="nav-count" id="count_completed">0</span>
+      </button>
     </div>
-    <button class="nav-btn" onclick="setCategoryFilter('Video')">
-      <i class="bi bi-camera-video-fill" style="color: var(--cyan-neon)"></i> Video
-    </button>
-    <button class="nav-btn" onclick="setCategoryFilter('Audio')">
-      <i class="bi bi-music-note-beamed" style="color: var(--green-neon)"></i> Audio
-    </button>
-    <button class="nav-btn" onclick="setCategoryFilter('Documents')">
-      <i class="bi bi-file-earmark-text-fill" style="color: #38bdf8"></i> Documents
-    </button>
-    <button class="nav-btn" onclick="setCategoryFilter('Program')">
-      <i class="bi bi-terminal-fill" style="color: var(--magenta-neon)"></i> Program
-    </button>
-    <button class="nav-btn" onclick="setCategoryFilter('Archive')">
-      <i class="bi bi-file-earmark-zip-fill" style="color: #facc15"></i> Archive
-    </button>
 
-    <div class="engine-telemetry-box">
+    <div class="sidebar-section-label">Categories</div>
+    <div class="nav-list">
+      <button class="nav-btn" onclick="setCategoryFilter('Video', this)">
+        <span class="nav-btn-left"><i class="bi bi-film" style="color: var(--accent-blue)"></i> Video</span>
+      </button>
+      <button class="nav-btn" onclick="setCategoryFilter('Audio', this)">
+        <span class="nav-btn-left"><i class="bi bi-music-note-beamed" style="color: var(--accent-green)"></i> Audio</span>
+      </button>
+      <button class="nav-btn" onclick="setCategoryFilter('Documents', this)">
+        <span class="nav-btn-left"><i class="bi bi-file-earmark-text-fill" style="color: var(--accent-cyan)"></i> Documents</span>
+      </button>
+      <button class="nav-btn" onclick="setCategoryFilter('Program', this)">
+        <span class="nav-btn-left"><i class="bi bi-terminal-fill" style="color: var(--accent-purple)"></i> Program</span>
+      </button>
+      <button class="nav-btn" onclick="setCategoryFilter('Archive', this)">
+        <span class="nav-btn-left"><i class="bi bi-file-earmark-zip-fill" style="color: var(--accent-amber)"></i> Archive</span>
+      </button>
+    </div>
+
+    <!-- Bottom Engine Status Dock -->
+    <div class="engine-dock">
       <div class="status-indicator">
         <div id="statusDot" class="pulse-dot"></div>
-        <span id="statusText">TURBO ENGINE ACTIVE</span>
+        <span id="statusText">Engine Active</span>
       </div>
-      <div class="telemetry-row">
-        <span>CONCURRENCY</span>
-        <span class="val" id="telemetryThreads">0 THREADS</span>
+      <div class="engine-meta-row">
+        <span>Active Threads</span>
+        <span class="val" id="telemetryThreads">0</span>
       </div>
-      <div class="telemetry-row">
-        <span>WRITE-MODE</span>
-        <span class="val">ZERO-COPY I/O</span>
-      </div>
-      <div class="telemetry-row">
-        <span>PORT</span>
+      <div class="engine-meta-row">
+        <span>Local Port</span>
         <span class="val">:17890</span>
       </div>
-      <button onclick="quitApp()" style="margin-top: 10px; width: 100%; padding: 6px 8px; background: rgba(255, 51, 102, 0.12); border: 1px solid rgba(255, 51, 102, 0.45); color: #ff3366; font-family: var(--font-mono); font-size: 10px; font-weight: 700; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.2s ease;" onmouseover="this.style.background='rgba(255, 51, 102, 0.25)'" onmouseout="this.style.background='rgba(255, 51, 102, 0.12)'" title="Hentikan engine dan keluar dari aplikasi">
-        <i class="bi bi-power"></i> STOP ENGINE & QUIT
+      <button class="btn-quit-dock" onclick="quitApp()" title="Hentikan engine dan keluar dari MAD-DM">
+        <i class="bi bi-power"></i> Quit MAD-DM
       </button>
     </div>
   </aside>
 
-  <!-- Main Area -->
+  <!-- Main Workspace -->
   <main class="main">
 
-    <!-- Top Telemetry HUD -->
-    <header class="telemetry-hud">
-      <!-- Live Speedometer -->
-      <div class="speed-tachometer">
-        <div class="speed-gauge-number" id="globalSpeed">0.0</div>
-        <div>
-          <div class="speed-gauge-unit" id="globalUnit">MB/s</div>
-          <div class="speed-meta">PEAK: <span id="peakSpeed">0.0 MB/s</span></div>
+    <!-- Unified macOS Toolbar -->
+    <header class="toolbar">
+      <div class="toolbar-left">
+        <div class="view-title" id="viewTitle">All Transfers</div>
+        <div class="speed-pill">
+          <div class="speed-pill-main">
+            <i class="bi bi-arrow-down"></i>
+            <span id="globalSpeed">0.0</span>
+            <span id="globalUnit">MB/s</span>
+          </div>
+          <div class="speed-pill-peak">
+            Peak <span id="peakSpeed">0.0 MB/s</span>
+          </div>
+        </div>
+        <div class="sparkline-box" title="Live Download Speed">
+          <canvas id="oscCanvas" class="sparkline-canvas"></canvas>
         </div>
       </div>
 
-      <!-- Live Oscilloscope Waveform -->
-      <div class="oscilloscope-box">
-        <div class="oscilloscope-label">THROUGHPUT OSCILLOSCOPE</div>
-        <canvas id="oscCanvas" class="oscilloscope-canvas"></canvas>
-      </div>
-
-      <!-- Actions -->
-      <div style="display: flex; gap: 10px;">
-        <button class="btn-secondary" onclick="quitApp()" style="border-color: rgba(255, 51, 102, 0.4); color: #ff3366; display: flex; align-items: center; gap: 6px;" title="Keluar & Hentikan Aplikasi Sepenuhnya">
-          <i class="bi bi-power"></i> QUIT
+      <div class="toolbar-actions">
+        <button class="btn-toolbar" onclick="openExtensionModal()" title="Pasang Ekstensi Browser">
+          <i class="bi bi-puzzle"></i> Extension
         </button>
-        <button class="btn-secondary" onclick="openExtensionModal()" style="border-color: var(--cyan-neon); color: var(--cyan-neon); display: flex; align-items: center; gap: 6px;" title="Pasang Ekstensi Browser">
-          <i class="bi bi-puzzle-fill"></i> EXTENSION
+        <button class="btn-toolbar" onclick="openPlaylistModal()" title="Download & Merge Playlist">
+          <i class="bi bi-collection-play"></i> Playlist
         </button>
-        <button class="btn-secondary" onclick="openPlaylistModal()" style="border-color: var(--magenta-neon); color: var(--magenta-neon); display: flex; align-items: center; gap: 6px;">
-          <i class="bi bi-collection-play-fill"></i> PLAYLIST
-        </button>
-        <button class="btn-turbo" onclick="openModal()">
-          <i class="bi bi-plus-circle-fill"></i> ACCELERATE DOWNLOAD
+        <button class="btn-primary" onclick="openModal()" title="New Download (⌘N)">
+          <i class="bi bi-plus-lg"></i> New Download
         </button>
       </div>
     </header>
 
-    <!-- Task List -->
+    <!-- Effortless 1-Click Quick-Add Bar -->
+    <div class="quickbar-wrap">
+      <div class="quickbar-input-box">
+        <i class="bi bi-link-45deg"></i>
+        <input type="text" id="quickUrlInput" class="quickbar-input" placeholder="Paste file URL or YouTube link and press Enter..." oninput="onQuickUrlInput(this.value)" onkeydown="if(event.key==='Enter') submitQuickDownload()" />
+      </div>
+      <button type="button" id="quickPlaylistBtn" class="quickbar-btn-playlist" onclick="transferQuickToPlaylist()">
+        <i class="bi bi-collection-play-fill"></i> Inspect Playlist
+      </button>
+      <select id="quickFormatSelect" class="quickbar-select" onchange="onQuickFormatChange(this.value)" title="Media Format">
+        <option value="mp4" selected>MP4 Video</option>
+        <option value="mp3">MP3 Audio</option>
+        <option value="flac">FLAC Hi-Fi</option>
+      </select>
+      <select id="quickResSelect" class="quickbar-select" title="Video Resolution">
+        <option value="best" selected>Best Quality</option>
+        <option value="1080p">1080p FHD</option>
+        <option value="720p">720p HD</option>
+        <option value="480p">480p SD</option>
+        <option value="360p">360p Saver</option>
+      </select>
+      <button class="btn-primary" style="height: 34px; padding: 0 14px;" onclick="submitQuickDownload()">
+        <i class="bi bi-download"></i> Download
+      </button>
+    </div>
+
+    <!-- Transfer List -->
     <div class="content" id="taskList">
       <div class="empty-state">
-        <i class="bi bi-lightning-charge empty-icon"></i>
-        <p>NO ACTIVE TRANSFERS • READY FOR ACCELERATION</p>
+        <div class="empty-icon"><i class="bi bi-cloud-arrow-down"></i></div>
+        <div class="empty-title">No Downloads Yet</div>
+        <div class="empty-desc">Paste any file or YouTube link in the bar above, or press <span class="kbd">⌘N</span> to start an accelerated multi-thread download.</div>
       </div>
     </div>
 
@@ -943,25 +1114,25 @@
     <div class="modal-box">
       <div class="modal-header">
         <div class="modal-title">
-          <i class="bi bi-lightning-charge-fill"></i> NEW ACCELERATED DOWNLOAD
+          <i class="bi bi-plus-circle-fill" style="color: var(--accent-blue)"></i> New Download
         </div>
-        <button onclick="closeModal()" style="background: none; border: none; color: var(--text-dim); font-size: 20px; cursor: pointer;">&times;</button>
+        <button class="close-btn" onclick="closeModal()">&times;</button>
       </div>
       <div class="form-group">
-        <label>TARGET URL</label>
-        <input type="text" id="modalUrl" placeholder="https://domain.com/large_file.zip or YouTube URL" autofocus oninput="checkUrlForPlaylist(this.value)" />
-        <div id="playlistBanner" style="display:none; margin-top:8px; padding:8px 12px; background:rgba(0, 240, 255, 0.08); border:1px solid var(--cyan-neon); border-radius:8px; align-items:center; justify-content:space-between;">
-          <div style="font-size:11px; color:var(--cyan-neon); font-family:var(--font-mono); font-weight:700;">
-            <i class="bi bi-collection-play-fill"></i> PLAYLIST DETECTED
+        <label>Target URL</label>
+        <input type="text" id="modalUrl" placeholder="https://example.com/file.zip or YouTube URL" autofocus oninput="checkUrlForPlaylist(this.value)" onkeydown="if(event.key==='Enter') submitDownload()" />
+        <div id="playlistBanner" style="display:none; margin-top:8px; padding:10px 12px; background:var(--accent-purple-tint); border:1px solid rgba(191, 90, 242, 0.35); border-radius:8px; align-items:center; justify-content:space-between;">
+          <div style="font-size:12px; color:#d896ff; font-weight:600;">
+            <i class="bi bi-collection-play-fill"></i> Playlist link detected
           </div>
-          <button type="button" class="btn-turbo" style="padding:4px 10px; font-size:10px;" onclick="transferToPlaylistModal()">INSPECT TRACKS 📑</button>
+          <button type="button" class="btn-primary" style="background: var(--accent-purple); height: 26px; font-size: 11px;" onclick="transferToPlaylistModal()">Inspect Tracks</button>
         </div>
       </div>
       <div class="form-group">
-        <label>MEDIA FORMAT (STREAMING & YOUTUBE)</label>
+        <label>Format (for Video / Audio Links)</label>
         <div class="format-selector">
           <div class="format-option active" id="fmt_mp4" onclick="selectModalFormat('mp4')">
-            <i class="bi bi-file-earmark-play-fill"></i>
+            <i class="bi bi-film"></i>
             <span>MP4 Video</span>
           </div>
           <div class="format-option" id="fmt_mp3" onclick="selectModalFormat('mp3')">
@@ -969,71 +1140,71 @@
             <span>MP3 Audio</span>
           </div>
           <div class="format-option" id="fmt_flac" onclick="selectModalFormat('flac')">
-            <i class="bi bi-disc-fill"></i>
+            <i class="bi bi-disc"></i>
             <span>FLAC Hi-Fi</span>
           </div>
         </div>
       </div>
       <div class="form-group" id="modalResGroup">
-        <label>VIDEO RESOLUTION</label>
+        <label>Video Resolution</label>
         <div class="resolution-selector">
-          <div class="res-option active" id="modal_res_best" onclick="selectModalResolution('best')">Best Quality</div>
-          <div class="res-option" id="modal_res_1080p" onclick="selectModalResolution('1080p')">1080p FHD</div>
-          <div class="res-option" id="modal_res_720p" onclick="selectModalResolution('720p')">720p HD</div>
-          <div class="res-option" id="modal_res_480p" onclick="selectModalResolution('480p')">480p SD</div>
-          <div class="res-option" id="modal_res_360p" onclick="selectModalResolution('360p')">360p Saver</div>
+          <div class="res-option active" id="modal_res_best" onclick="selectModalResolution('best')">Best</div>
+          <div class="res-option" id="modal_res_1080p" onclick="selectModalResolution('1080p')">1080p</div>
+          <div class="res-option" id="modal_res_720p" onclick="selectModalResolution('720p')">720p</div>
+          <div class="res-option" id="modal_res_480p" onclick="selectModalResolution('480p')">480p</div>
+          <div class="res-option" id="modal_res_360p" onclick="selectModalResolution('360p')">360p</div>
         </div>
       </div>
       <div class="form-group">
-        <label>PARALLEL CONNECTIONS (THREADS)</label>
+        <label>Parallel Connections</label>
         <select id="modalThreads">
-          <option value="4">4 Parallel Threads</option>
-          <option value="8">8 Parallel Threads (Recommended)</option>
-          <option value="16" selected>16 Hyper Threads (High Bandwidth)</option>
-          <option value="32">32 Extreme Threads (Maximum Saturation)</option>
+          <option value="4">4 Threads</option>
+          <option value="8">8 Threads (Balanced)</option>
+          <option value="16" selected>16 Threads (Recommended)</option>
+          <option value="32">32 Threads (Maximum)</option>
         </select>
       </div>
       <div class="modal-footer">
-        <button class="btn-secondary" onclick="closeModal()">CANCEL</button>
-        <button class="btn-turbo" onclick="submitDownload()">LAUNCH THREADS ⚡</button>
+        <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+        <button class="btn-primary" onclick="submitDownload()">Start Download</button>
       </div>
     </div>
   </div>
 
   <!-- Playlist Inspector Modal -->
   <div class="modal-backdrop" id="playlistModal">
-    <div class="modal-box" style="width: 680px; max-width: 92vw;">
+    <div class="modal-box" style="width: 660px;">
       <div class="modal-header">
         <div class="modal-title">
-          <i class="bi bi-collection-play-fill" style="color: var(--magenta-neon)"></i> PLAYLIST BATCH ACCELERATOR
+          <i class="bi bi-collection-play-fill" style="color: var(--accent-purple)"></i> Playlist Batch Downloader
         </div>
-        <button onclick="closePlaylistModal()" style="background: none; border: none; color: var(--text-dim); font-size: 20px; cursor: pointer;">&times;</button>
+        <button class="close-btn" onclick="closePlaylistModal()">&times;</button>
       </div>
 
       <div class="form-group">
-        <label>PLAYLIST URL</label>
+        <label>Playlist URL</label>
         <div style="display: flex; gap: 8px;">
-          <input type="text" id="playlistUrlInput" placeholder="https://www.youtube.com/playlist?list=..." style="flex: 1;" />
-          <button class="btn-turbo" onclick="fetchPlaylistInfo()" style="padding: 0 16px;">
-            INSPECT ⚡
+          <input type="text" id="playlistUrlInput" placeholder="https://www.youtube.com/playlist?list=..." style="flex: 1;" onkeydown="if(event.key==='Enter') fetchPlaylistInfo()" />
+          <button class="btn-primary" onclick="fetchPlaylistInfo()" style="height: 36px; padding: 0 16px;">
+            Inspect
           </button>
         </div>
       </div>
 
-      <div id="playlistLoading" style="display: none; text-align: center; padding: 30px 10px;">
-        <i class="bi bi-arrow-repeat spin-anim" style="font-size: 32px; color: var(--cyan-neon);"></i>
-        <div style="font-family: var(--font-mono); font-size: 12px; color: var(--cyan-neon); letter-spacing: 1px; margin-top: 10px;">
-          ANALYZING STREAMING PLAYLIST MANIFEST...
+      <div id="playlistLoading" style="display: none; text-align: center; padding: 32px 12px;">
+        <i class="bi bi-arrow-repeat spin-anim" style="font-size: 28px; color: var(--accent-blue);"></i>
+        <div style="font-size: 12.5px; color: var(--text-secondary); margin-top: 10px;">
+          Reading playlist tracks...
         </div>
       </div>
 
       <div id="playlistContent" style="display: none;">
-        <div style="background: rgba(0,0,0,0.4); border: 1px solid var(--border-bright); border-radius: 8px; padding: 12px 16px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <div style="background: rgba(0,0,0,0.22); border: 1px solid var(--border-hairline); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
           <div>
-            <div id="playlistTitle" style="font-weight: 800; font-size: 14px; color: #fff;">Playlist Name</div>
-            <div id="playlistMeta" style="font-size: 11px; color: var(--text-dim); font-family: var(--font-mono);">0 Tracks Found</div>
+            <div id="playlistTitle" style="font-weight: 600; font-size: 13.5px; color: var(--text-primary);">Playlist Name</div>
+            <div id="playlistMeta" style="font-size: 11.5px; color: var(--text-tertiary);">0 Tracks Found</div>
           </div>
-          <div class="format-selector" style="margin: 0; min-width: 260px;">
+          <div class="format-selector" style="min-width: 250px;">
             <div class="format-option active" id="pl_fmt_mp4" onclick="selectPlaylistFormat('mp4')">
               <span>MP4 Video</span>
             </div>
@@ -1047,53 +1218,53 @@
         </div>
 
         <!-- Video Resolution selector for playlist -->
-        <div id="plResGroup" style="background: rgba(0, 0, 0, 0.35); border: 1px solid var(--border-bright); border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
-          <div style="font-size: 11px; font-weight: 700; color: var(--cyan-neon); font-family: var(--font-mono); display: flex; align-items: center; gap: 6px;">
-            <i class="bi bi-badge-hd-fill"></i> VIDEO RESOLUTION
+        <div id="plResGroup" style="background: rgba(0,0,0,0.22); border: 1px solid var(--border-hairline); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+          <div style="font-size: 12px; font-weight: 600; color: var(--text-secondary); display: flex; align-items: center; gap: 6px;">
+            <i class="bi bi-badge-hd" style="color: var(--accent-blue)"></i> Video Resolution
           </div>
-          <div class="resolution-selector" style="margin: 0;">
-            <div class="res-option active" id="pl_res_best" onclick="selectPlaylistResolution('best')">Best Quality</div>
-            <div class="res-option" id="pl_res_1080p" onclick="selectPlaylistResolution('1080p')">1080p FHD</div>
-            <div class="res-option" id="pl_res_720p" onclick="selectPlaylistResolution('720p')">720p HD</div>
-            <div class="res-option" id="pl_res_480p" onclick="selectPlaylistResolution('480p')">480p SD</div>
-            <div class="res-option" id="pl_res_360p" onclick="selectPlaylistResolution('360p')">360p Saver</div>
+          <div class="resolution-selector" style="min-width: 310px;">
+            <div class="res-option active" id="pl_res_best" onclick="selectPlaylistResolution('best')">Best</div>
+            <div class="res-option" id="pl_res_1080p" onclick="selectPlaylistResolution('1080p')">1080p</div>
+            <div class="res-option" id="pl_res_720p" onclick="selectPlaylistResolution('720p')">720p</div>
+            <div class="res-option" id="pl_res_480p" onclick="selectPlaylistResolution('480p')">480p</div>
+            <div class="res-option" id="pl_res_360p" onclick="selectPlaylistResolution('360p')">360p</div>
           </div>
         </div>
 
         <!-- Merge into 1 file toggle -->
-        <div style="background: rgba(0, 240, 255, 0.05); border: 1px dashed rgba(0, 240, 255, 0.35); border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+        <div style="background: var(--accent-blue-tint); border: 1px solid rgba(10, 132, 255, 0.25); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
           <div style="display: flex; align-items: center; gap: 10px;">
-            <input type="checkbox" id="mergePlaylistToggle" style="accent-color: var(--cyan-neon); width: 16px; height: 16px; cursor: pointer;" onchange="onMergeToggleChange(this.checked)" />
+            <input type="checkbox" id="mergePlaylistToggle" style="accent-color: var(--accent-blue); width: 15px; height: 15px; cursor: pointer;" onchange="onMergeToggleChange(this.checked)" />
             <div>
-              <label for="mergePlaylistToggle" style="font-weight: 700; font-size: 12px; color: #fff; cursor: pointer; display: flex; align-items: center; gap: 6px; margin: 0;">
-                <i class="bi bi-intersect" style="color: var(--cyan-neon);"></i> GABUNGKAN SEMUA TREK MENJADI 1 FILE UTUH (MERGE)
+              <label for="mergePlaylistToggle" style="font-weight: 600; font-size: 12.5px; color: var(--text-primary); cursor: pointer; display: flex; align-items: center; gap: 6px; margin: 0;">
+                Merge all selected tracks into 1 file
               </label>
-              <div style="font-size: 10px; color: var(--text-dim); margin-top: 2px; font-family: var(--font-mono);">
-                Unduh semua trek paralel lalu otomatis satukan ke 1 video/audio utuh via FFmpeg
+              <div style="font-size: 12px; color: #cde2ff; margin-top: 2px;">
+                Downloads all tracks and combines them cleanly using FFmpeg
               </div>
             </div>
           </div>
-          <div id="keepPartsContainer" style="display: none; align-items: center; gap: 6px; font-size: 11px; color: var(--text-dim); font-family: var(--font-mono);">
-            <input type="checkbox" id="keepPartsToggle" checked style="accent-color: var(--cyan-neon); cursor: pointer;" />
-            <label for="keepPartsToggle" style="cursor: pointer; margin: 0; font-size: 11px;">Simpan juga file satuan</label>
+          <div id="keepPartsContainer" style="display: none; align-items: center; gap: 6px; font-size: 12px; color: #cde2ff;">
+            <input type="checkbox" id="keepPartsToggle" checked style="accent-color: var(--accent-blue); cursor: pointer;" />
+            <label for="keepPartsToggle" style="cursor: pointer; margin: 0;">Keep individual files</label>
           </div>
         </div>
 
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 12px;">
-          <label style="cursor: pointer; display: flex; align-items: center; gap: 6px; color: var(--text-dim); font-family: var(--font-mono);">
+          <label style="cursor: pointer; display: flex; align-items: center; gap: 6px; color: var(--text-secondary);">
             <input type="checkbox" id="selectAllCheckbox" checked onchange="toggleSelectAll(this.checked)" /> Select All Tracks
           </label>
-          <span id="selectedCountText" style="color: var(--cyan-neon); font-family: var(--font-mono); font-size: 11px;">0 selected</span>
+          <span id="selectedCountText" style="color: var(--accent-blue-text); font-size: 12px; font-weight: 600;">0 selected</span>
         </div>
 
-        <div id="playlistTrackList" style="max-height: 240px; overflow-y: auto; border: 1px solid var(--border-bright); border-radius: 8px; background: rgba(0,0,0,0.3); padding: 4px;">
+        <div id="playlistTrackList" style="max-height: 220px; overflow-y: auto; border: 1px solid var(--border-hairline); border-radius: 10px; background: var(--bg-input);">
           <!-- Dynamically populated -->
         </div>
 
-        <div class="modal-footer" style="margin-top: 16px;">
-          <button class="btn-secondary" onclick="closePlaylistModal()">CANCEL</button>
-          <button class="btn-turbo" id="btnDownloadPlaylist" onclick="submitPlaylistDownload()">
-            ACCELERATE SELECTED TRACKS ⚡
+        <div class="modal-footer">
+          <button class="btn-secondary" onclick="closePlaylistModal()">Cancel</button>
+          <button class="btn-primary" id="btnDownloadPlaylist" onclick="submitPlaylistDownload()">
+            Download Selected
           </button>
         </div>
       </div>
@@ -1102,149 +1273,163 @@
 
   <!-- Extension Installation & Integration Modal -->
   <div class="modal-overlay" id="extensionModal" style="display: none;">
-    <div class="modal-card" style="max-width: 620px;">
+    <div class="modal-card" style="width: 560px;">
       <div class="modal-header">
-        <div class="modal-title" style="display: flex; align-items: center; gap: 8px;">
-          <i class="bi bi-puzzle-fill" style="color: var(--cyan-neon)"></i>
-          PASANG EKSTENSI BROWSER (CHROME / EDGE / BRAVE)
+        <div class="modal-title">
+          <i class="bi bi-puzzle-fill" style="color: var(--accent-blue)"></i> Browser Extension
         </div>
         <button class="close-btn" onclick="closeExtensionModal()">&times;</button>
       </div>
 
-      <div class="modal-body" style="display: flex; flex-direction: column; gap: 14px;">
-        <div style="font-size: 13px; color: var(--text-dim); line-height: 1.5;">
-          Ekstensi MAD-DM memungkinkan browser otomatis mendeteksi unduhan file dan video/audio stream untuk diakselerasi hingga <b>16 Thread paralel</b>.
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: 12px;">
+        <div style="font-size: 13px; color: var(--text-secondary); line-height: 1.5;">
+          Pasang ekstensi MAD-DM di Chrome, Edge, atau Brave untuk menangkap download dan video YouTube langsung dari browser.
         </div>
 
-        <div id="extStatusCard" style="background: rgba(0, 240, 255, 0.05); border: 1px solid rgba(0, 240, 255, 0.25); border-radius: 8px; padding: 12px; font-family: var(--font-mono); font-size: 11px;">
+        <div id="extStatusCard" style="background: var(--bg-input); border: 1px solid var(--border-hairline); border-radius: 10px; padding: 12px 14px; font-size: 12px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-            <span>STATUS BERKAS: <b id="extStatusLabel" style="color: var(--green-neon);">TERDETEKSI</b></span>
-            <span style="color: var(--text-dim);">ID: <b style="color: #fff;">iadpkcpkmlgajpdffbfodnkighihdflf</b></span>
+            <span style="color: var(--text-secondary);">Status: <b id="extStatusLabel" style="color: var(--accent-green);">Checking...</b></span>
+            <span style="color: var(--text-tertiary); font-family: var(--font-mono); font-size: 12px;">ID: iadpkcpkmlgajpdffbfodnkighihdflf</span>
           </div>
-          <div style="color: var(--text-dim); word-break: break-all;" id="extPathDisplay">
-            Path: Memuat lokasi ekstensi...
+          <div style="color: var(--text-secondary); word-break: break-all; font-family: var(--font-mono); font-size: 12px;" id="extPathDisplay">
+            Loading extension path...
           </div>
         </div>
 
         <!-- Opsi 1: Otomatis Windows Registry (khusus Windows) -->
-        <div id="extWindowsRegistryCard" style="background: rgba(13, 21, 39, 0.8); border: 1px solid var(--border-bright); border-radius: 8px; padding: 14px;">
-          <div style="font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 6px; display: flex; align-items: center; gap: 8px;">
-            <i class="bi bi-windows" style="color: #38bdf8;"></i> CARA 1: DAFTARKAN OTOMATIS KE WINDOWS REGISTRY
+        <div id="extWindowsRegistryCard" style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-hairline); border-radius: 10px; padding: 14px;">
+          <div style="font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 6px; display: flex; align-items: center; gap: 8px;">
+            <i class="bi bi-windows" style="color: var(--accent-blue);"></i> Cara 1: Daftarkan Otomatis ke Windows Registry
           </div>
-          <div style="font-size: 11px; color: var(--text-dim); margin-bottom: 12px; line-height: 1.4;">
-            Mendaftarkan ekstensi ke registry Chrome, Edge, dan Brave. Cukup klik tombol di bawah lalu restart browser Anda.
+          <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 12px; line-height: 1.4;">
+            Mendaftarkan ekstensi ke registry Chrome, Edge, dan Brave. Klik tombol di bawah lalu restart browser.
           </div>
-          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-            <button class="btn-turbo" onclick="installExtensionRegistry()" id="btnAutoRegisterExt" style="padding: 8px 16px; font-size: 11px;">
-              <i class="bi bi-lightning-charge-fill"></i> DAFTARKAN KE REGISTRY
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="btn-primary" onclick="installExtensionRegistry()" id="btnAutoRegisterExt">
+              <i class="bi bi-lightning-charge-fill"></i> Daftarkan ke Registry
             </button>
-            <button class="btn-secondary" onclick="revealExtensionFolder()" style="padding: 8px 14px; font-size: 11px;">
-              <i class="bi bi-folder2-open"></i> BUKA FOLDER EKSTENSI
+            <button class="btn-secondary" onclick="revealExtensionFolder()">
+              <i class="bi bi-folder2-open"></i> Buka Folder Ekstensi
             </button>
           </div>
-          <div id="extRegistryFeedback" style="display: none; margin-top: 10px; font-size: 11px; font-family: var(--font-mono); padding: 8px 10px; border-radius: 6px;"></div>
+          <div id="extRegistryFeedback" style="display: none; margin-top: 10px; font-size: 12px; padding: 8px 10px; border-radius: 6px;"></div>
         </div>
 
-        <!-- Opsi 2: Pasang Manual (100% Berhasil di Semua OS & Browser) -->
-        <div style="background: rgba(13, 21, 39, 0.8); border: 1px solid var(--border-bright); border-radius: 8px; padding: 14px;">
-          <div style="font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 6px; display: flex; align-items: center; gap: 8px;">
-            <i class="bi bi-browser-chrome" style="color: var(--cyan-neon);"></i> CARA 2: PASANG MANUAL VIA BROWSER (CARA RESMI GOOGLE / EDGE)
+        <!-- Cara Pasang di Browser (macOS / Linux / Windows) -->
+        <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-hairline); border-radius: 10px; padding: 14px;">
+          <div style="font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 6px; display: flex; align-items: center; gap: 8px;">
+            <i class="bi bi-browser-chrome" style="color: var(--accent-cyan);"></i> Cara Pasang di Chrome / Edge / Brave
           </div>
-          <div style="font-size: 11px; color: var(--text-dim); line-height: 1.6; margin-bottom: 12px;">
+          <div style="font-size: 12px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 12px;">
             1. Buka <b>chrome://extensions</b> atau <b>edge://extensions</b> di browser.<br>
-            2. Aktifkan toggle <b>Developer Mode</b> (Mode pengembang) di kanan atas.<br>
-            3. Klik tombol <b>Load unpacked</b> (Muat yang belum dibongkar), lalu pilih folder ekstensi MAD-DM.
+            2. Aktifkan toggle <b>Developer mode</b> di pojok kanan atas.<br>
+            3. Klik <b>Load unpacked</b> lalu pilih folder ekstensi MAD-DM.
           </div>
-          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-            <button class="btn-secondary" onclick="launchBrowserWithExt('chrome')" style="padding: 8px 14px; font-size: 11px; color: var(--cyan-neon); border-color: rgba(0, 240, 255, 0.4);">
-              <i class="bi bi-google"></i> BUKA CHROME DENGAN EKSTENSI
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="btn-primary" onclick="revealExtensionFolder()">
+              <i class="bi bi-folder2-open"></i> Buka Folder di Finder
             </button>
-            <button class="btn-secondary" onclick="launchBrowserWithExt('edge')" style="padding: 8px 14px; font-size: 11px; color: #38bdf8; border-color: rgba(56, 189, 248, 0.4);">
-              <i class="bi bi-browser-edge"></i> BUKA EDGE DENGAN EKSTENSI
+            <button class="btn-secondary" onclick="launchBrowserWithExt('chrome')">
+              <i class="bi bi-google"></i> Buka Chrome
             </button>
-            <button class="btn-secondary" onclick="revealExtensionFolder()" style="padding: 8px 14px; font-size: 11px;">
-              <i class="bi bi-box-arrow-up-right"></i> LIHAT FOLDER
+            <button class="btn-secondary" onclick="launchBrowserWithExt('edge')">
+              <i class="bi bi-browser-edge"></i> Buka Edge
             </button>
           </div>
         </div>
 
         <div class="modal-footer" style="margin-top: 4px;">
-          <button class="btn-secondary" onclick="closeExtensionModal()">TUTUP</button>
+          <button class="btn-secondary" onclick="closeExtensionModal()">Close</button>
         </div>
       </div>
     </div>
   </div>
 
   <script>
+    if (navigator.platform && navigator.platform.toLowerCase().includes('mac')) {
+      document.body.classList.add('is-mac');
+    }
+
     const API_BASE = "http://localhost:17890";
     let tasks = [];
     let currentFilter = 'all';
+    let currentCategoryFilter = null;
     let peakSpeedBytes = 0;
     const speedHistory = new Array(40).fill(0);
 
-    // Canvas Oscilloscope Setup
+    // Mini Sparkline Setup
     const canvas = document.getElementById('oscCanvas');
     const ctx = canvas.getContext('2d');
     function resizeCanvas() {
-      canvas.width = canvas.parentElement.clientWidth;
-      canvas.height = canvas.parentElement.clientHeight;
+      if (!canvas.parentElement) return;
+      canvas.width = Math.max(40, canvas.parentElement.clientWidth - 16);
+      canvas.height = Math.max(16, canvas.parentElement.clientHeight - 8);
     }
     window.addEventListener('resize', resizeCanvas);
     resizeCanvas();
 
     function drawOscilloscope() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const max = Math.max(...speedHistory, 1024 * 1024 * 5); // min 5MB/s scale
+      const max = Math.max(...speedHistory, 1024 * 1024 * 5);
       const step = canvas.width / (speedHistory.length - 1);
 
       ctx.beginPath();
-      ctx.moveTo(0, canvas.height);
-
       for (let i = 0; i < speedHistory.length; i++) {
         const x = i * step;
         const normalized = speedHistory[i] / max;
-        const y = canvas.height - (normalized * (canvas.height - 12)) - 2;
+        const y = canvas.height - (normalized * (canvas.height - 4)) - 2;
         if (i === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
 
-      // Stroke line
-      ctx.strokeStyle = '#00f0ff';
-      ctx.lineWidth = 2;
-      ctx.shadowColor = '#00f0ff';
-      ctx.shadowBlur = 8;
+      ctx.strokeStyle = '#0a84ff';
+      ctx.lineWidth = 1.75;
       ctx.stroke();
 
-      // Fill gradient under curve
       ctx.lineTo(canvas.width, canvas.height);
       ctx.lineTo(0, canvas.height);
       ctx.closePath();
       const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-      grad.addColorStop(0, 'rgba(0, 240, 255, 0.25)');
-      grad.addColorStop(1, 'rgba(0, 240, 255, 0.0)');
+      grad.addColorStop(0, 'rgba(10, 132, 255, 0.25)');
+      grad.addColorStop(1, 'rgba(10, 132, 255, 0.0)');
       ctx.fillStyle = grad;
-      ctx.shadowBlur = 0;
       ctx.fill();
-
-      requestAnimationFrame(drawOscilloscope);
     }
-    requestAnimationFrame(drawOscilloscope);
+    setInterval(drawOscilloscope, 200);
 
-    let currentCategoryFilter = null;
+    // Keyboard shortcuts (macOS native feel)
+    window.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        openModal();
+      } else if (e.key === 'Escape') {
+        closeModal();
+        closePlaylistModal();
+        closeExtensionModal();
+      }
+    });
 
-    function setFilter(filter) {
+    function setFilter(filter, btnEl) {
       currentFilter = filter;
       currentCategoryFilter = null;
       document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
-      event.currentTarget.classList.add('active');
+      if (btnEl) btnEl.classList.add('active');
+      const labels = {
+        all: 'All Transfers',
+        downloading: 'Downloading',
+        paused: 'Paused',
+        completed: 'Completed'
+      };
+      document.getElementById('viewTitle').textContent = labels[filter] || 'All Transfers';
       render();
     }
 
-    function setCategoryFilter(category) {
+    function setCategoryFilter(category, btnEl) {
       currentCategoryFilter = category;
       currentFilter = 'all';
       document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
-      event.currentTarget.classList.add('active');
+      if (btnEl) btnEl.classList.add('active');
+      document.getElementById('viewTitle').textContent = category;
       render();
     }
 
@@ -1292,6 +1477,62 @@
         const el = document.getElementById(`pl_res_${r}`);
         if (el) el.classList.toggle('active', r === res);
       });
+    }
+
+    function onQuickUrlInput(val) {
+      const btn = document.getElementById('quickPlaylistBtn');
+      if (val && (val.includes('list=') || val.includes('/playlist'))) {
+        btn.style.display = 'inline-flex';
+      } else {
+        btn.style.display = 'none';
+      }
+    }
+
+    function onQuickFormatChange(fmt) {
+      const resEl = document.getElementById('quickResSelect');
+      if (resEl) resEl.style.display = (fmt === 'mp4') ? 'block' : 'none';
+    }
+
+    function transferQuickToPlaylist() {
+      const url = document.getElementById('quickUrlInput').value.trim();
+      document.getElementById('quickUrlInput').value = '';
+      document.getElementById('quickPlaylistBtn').style.display = 'none';
+      openPlaylistModal(url);
+    }
+
+    async function submitQuickDownload() {
+      const inputEl = document.getElementById('quickUrlInput');
+      const url = inputEl.value.trim();
+      if (!url) {
+        inputEl.focus();
+        return;
+      }
+
+      const format = document.getElementById('quickFormatSelect').value;
+      const resolution = document.getElementById('quickResSelect').value;
+
+      try {
+        const res = await fetch(`${API_BASE}/api/tasks`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            url,
+            connections: 16,
+            format,
+            resolution,
+            auto_start: true
+          })
+        });
+        if (res.ok) {
+          inputEl.value = '';
+          document.getElementById('quickPlaylistBtn').style.display = 'none';
+          fetchTasks();
+        } else {
+          alert('Failed to start download.');
+        }
+      } catch (err) {
+        alert('Engine unreachable.');
+      }
     }
 
     function checkUrlForPlaylist(val) {
@@ -1372,12 +1613,12 @@
           const statusEl = document.getElementById('extStatusLabel');
           if (data.found && data.path) {
             pathEl.textContent = `Path: ${data.path}`;
-            statusEl.textContent = 'TERSEDIA DI SISTEM';
-            statusEl.style.color = 'var(--green-neon)';
+            statusEl.textContent = 'Ready';
+            statusEl.style.color = 'var(--accent-green)';
           } else {
             pathEl.textContent = 'Folder ekstensi tidak ditemukan di path default.';
-            statusEl.textContent = 'TIDAK DITEMUKAN';
-            statusEl.style.color = '#ff3366';
+            statusEl.textContent = 'Not Found';
+            statusEl.style.color = 'var(--accent-red)';
           }
         }
       } catch (e) {}
@@ -1387,32 +1628,32 @@
       const btn = document.getElementById('btnAutoRegisterExt');
       const fb = document.getElementById('extRegistryFeedback');
       btn.disabled = true;
-      btn.textContent = 'MENDAFTARKAN...';
+      btn.textContent = 'Mendaftarkan...';
 
       try {
         const res = await fetch(`${API_BASE}/api/extension/install`, { method: 'POST' });
         const data = await res.json();
         fb.style.display = 'block';
         if (data.success) {
-          fb.style.background = 'rgba(0, 255, 136, 0.15)';
-          fb.style.border = '1px solid var(--green-neon)';
-          fb.style.color = 'var(--green-neon)';
-          fb.innerHTML = `✅ <b>BERHASIL!</b> Ekstensi didaftarkan ke Windows Registry. Silakan restart Chrome / Edge.`;
+          fb.style.background = 'var(--accent-green-tint)';
+          fb.style.border = '1px solid rgba(48, 209, 88, 0.35)';
+          fb.style.color = 'var(--accent-green)';
+          fb.innerHTML = `Ekstensi berhasil didaftarkan ke Windows Registry. Silakan restart Chrome / Edge.`;
         } else {
-          fb.style.background = 'rgba(255, 51, 102, 0.15)';
-          fb.style.border = '1px solid #ff3366';
-          fb.style.color = '#ff3366';
-          fb.innerHTML = `❌ Gagal: ${data.error || 'Silakan gunakan Opsi 2 (Load unpacked).'}`;
+          fb.style.background = 'var(--accent-red-tint)';
+          fb.style.border = '1px solid rgba(255, 69, 58, 0.35)';
+          fb.style.color = 'var(--accent-red)';
+          fb.innerHTML = `Gagal: ${data.error || 'Gunakan Load unpacked.'}`;
         }
       } catch (err) {
         fb.style.display = 'block';
-        fb.style.background = 'rgba(255, 51, 102, 0.15)';
-        fb.style.border = '1px solid #ff3366';
-        fb.style.color = '#ff3366';
-        fb.innerHTML = `❌ Server engine tidak merespons.`;
+        fb.style.background = 'var(--accent-red-tint)';
+        fb.style.border = '1px solid rgba(255, 69, 58, 0.35)';
+        fb.style.color = 'var(--accent-red)';
+        fb.innerHTML = `Server engine tidak merespons.`;
       } finally {
         btn.disabled = false;
-        btn.innerHTML = `<i class="bi bi-lightning-charge-fill"></i> DAFTARKAN KE REGISTRY`;
+        btn.innerHTML = `<i class="bi bi-lightning-charge-fill"></i> Daftarkan ke Registry`;
       }
     }
 
@@ -1481,7 +1722,7 @@
       listEl.innerHTML = entries.map((entry, idx) => `
         <div class="playlist-item-row">
           <input type="checkbox" class="track-checkbox" data-id="${entry.id}" checked onchange="updateSelectedCount()" />
-          <span style="font-family: var(--font-mono); color: var(--text-dim); font-size: 11px; width: 26px;">#${idx + 1}</span>
+          <span style="font-family: var(--font-mono); color: var(--text-tertiary); font-size: 11px; width: 28px;">#${idx + 1}</span>
           <span class="playlist-item-title" title="${entry.title}">${entry.title}</span>
           <span class="playlist-item-duration">${formatDuration(entry.duration)}</span>
         </div>
@@ -1509,9 +1750,9 @@
       const isMerge = document.getElementById('mergePlaylistToggle') && document.getElementById('mergePlaylistToggle').checked;
       const btn = document.getElementById('btnDownloadPlaylist');
       if (isMerge) {
-        btn.textContent = `UNDUH & GABUNGKAN (${checked.length}) ⚡`;
+        btn.textContent = `Download & Merge (${checked.length})`;
       } else {
-        btn.textContent = `ACCELERATE SELECTED (${checked.length}) ⚡`;
+        btn.textContent = `Download Selected (${checked.length})`;
       }
     }
 
@@ -1530,7 +1771,7 @@
 
       const btn = document.getElementById('btnDownloadPlaylist');
       btn.disabled = true;
-      btn.textContent = isMerge ? 'DISPATCHING MERGE BATCH...' : 'DISPATCHING TO ENGINE...';
+      btn.textContent = isMerge ? 'Starting Merge...' : 'Starting Downloads...';
 
       try {
         const res = await fetch(`${API_BASE}/api/playlist/download`, {
@@ -1620,7 +1861,6 @@
     }
 
     async function cancelTask(id) {
-      // Hapus hanya dari daftar antrean, file hasil unduhan tetap aman di disk
       await fetch(`${API_BASE}/api/tasks/${id}/cancel?delete_file=false`, { method: 'POST' });
       fetchTasks();
     }
@@ -1643,13 +1883,24 @@
     function updateTelemetry() {
       let totalSpeed = 0;
       let totalActiveThreads = 0;
+      let counts = { all: tasks.length, downloading: 0, paused: 0, completed: 0 };
 
       tasks.forEach(t => {
         if (t.status === 'downloading') {
           totalSpeed += (t.speed || 0);
           totalActiveThreads += (t.connections || 1);
+          counts.downloading++;
+        } else if (t.status === 'paused') {
+          counts.paused++;
+        } else if (t.status === 'completed') {
+          counts.completed++;
         }
       });
+
+      document.getElementById('count_all').textContent = counts.all;
+      document.getElementById('count_downloading').textContent = counts.downloading;
+      document.getElementById('count_paused').textContent = counts.paused;
+      document.getElementById('count_completed').textContent = counts.completed;
 
       if (totalSpeed > peakSpeedBytes) {
         peakSpeedBytes = totalSpeed;
@@ -1663,7 +1914,7 @@
       document.getElementById('globalUnit').textContent = formatted.unit;
       const peak = formatSpeed(peakSpeedBytes);
       document.getElementById('peakSpeed').textContent = `${peak.val} ${peak.unit}`;
-      document.getElementById('telemetryThreads').textContent = `${totalActiveThreads} THREADS`;
+      document.getElementById('telemetryThreads').textContent = `${totalActiveThreads}`;
     }
 
     let sseSource = null;
@@ -1686,7 +1937,7 @@
         const dot = document.getElementById('statusDot');
         dot.className = 'pulse-dot';
         dot.style.background = '';
-        document.getElementById('statusText').textContent = 'TURBO ENGINE ACTIVE';
+        document.getElementById('statusText').textContent = 'Engine Active';
       };
       eventSource.addEventListener('init', (e) => {
         tasks = JSON.parse(e.data);
@@ -1709,8 +1960,8 @@
         if (sseSource === eventSource) sseSource = null;
         const dot = document.getElementById('statusDot');
         dot.className = 'pulse-dot';
-        dot.style.background = '#ff3366';
-        document.getElementById('statusText').textContent = 'RECONNECTING...';
+        dot.style.background = 'var(--accent-red)';
+        document.getElementById('statusText').textContent = 'Reconnecting...';
         if (!sseReconnectTimer) {
           sseReconnectTimer = setTimeout(connectSSE, 2000);
         }
@@ -1729,109 +1980,104 @@
       if (!filtered || filtered.length === 0) {
         listEl.innerHTML = `
           <div class="empty-state">
-            <i class="bi bi-lightning-charge empty-icon"></i>
-            <p>NO ACTIVE TRANSFERS • READY FOR ACCELERATION</p>
+            <div class="empty-icon"><i class="bi bi-cloud-arrow-down"></i></div>
+            <div class="empty-title">No Transfers Here</div>
+            <div class="empty-desc">Paste any file or YouTube link in the bar above, or press <span class="kbd">⌘N</span> to start a new download.</div>
           </div>
         `;
         return;
       }
 
       listEl.innerHTML = filtered.map(task => {
-        const percent = task.total_size > 0 ? (task.downloaded / task.total_size * 100).toFixed(1) : 0;
+        const percent = task.total_size > 0 ? Math.min(100, (task.downloaded / task.total_size * 100)).toFixed(1) : 0;
         const speed = formatSpeed(task.speed);
         const isDownloading = task.status === 'downloading';
+        const isCompleted = task.status === 'completed';
+        const isError = task.status === 'error';
 
-        // THREAD CHUNK LANES
-        let threadLanesHtml = '';
-        if (task.chunks && task.chunks.length > 0) {
-          const lanes = task.chunks.map((c, i) => {
-            const cPercent = c.total > 0 ? (c.downloaded / c.total * 100) : 0;
-            const isCompleted = c.completed || cPercent >= 100;
-            const isActive = isDownloading && !isCompleted;
+        let threadStripHtml = '';
+        if (isDownloading && task.chunks && task.chunks.length > 0) {
+          const segs = task.chunks.map((c, i) => {
+            const cPercent = c.total > 0 ? Math.min(100, (c.downloaded / c.total * 100)) : 0;
+            const done = c.completed || cPercent >= 100;
             return `
-              <div class="thread-block ${isCompleted ? 'completed' : ''} ${isActive ? 'active' : ''}" title="Thread #${i + 1}: ${cPercent.toFixed(0)}%">
-                <div class="thread-fill" style="height: ${cPercent}%"></div>
+              <div class="thread-seg ${done ? 'done' : ''}" title="Thread #${i + 1}: ${cPercent.toFixed(0)}%">
+                <div class="thread-seg-fill" style="width: ${cPercent}%"></div>
               </div>
             `;
           }).join('');
-
-          threadLanesHtml = `
-            <div class="thread-matrix-box">
-              <div class="thread-matrix-header">
-                <span>PARALLEL STREAM MATRIX (${task.connections} THREADS)</span>
-                <span>STATUS: ${task.status.toUpperCase()}</span>
-              </div>
-              <div class="thread-lanes-grid">
-                ${lanes}
-              </div>
-            </div>
-          `;
+          threadStripHtml = `<div class="thread-strip">${segs}</div>`;
         }
 
         const isMerged = task.is_merged || (task.filename && (task.filename.startsWith('[MERGED]') || task.filename.startsWith('[COMPILATION]')));
-        const fmt = (task.format || (task.filename && task.filename.endsWith('.mp3') ? 'mp3' : (task.filename && task.filename.endsWith('.flac') ? 'flac' : 'mp4'))).toLowerCase();
-        let iconClass = 'bi-file-earmark-arrow-down-fill';
-        if (isMerged) iconClass = 'bi-intersect';
+        const fmt = (task.format || (task.filename && task.filename.endsWith('.mp3') ? 'mp3' : (task.filename && task.filename.endsWith('.flac') ? 'flac' : ''))).toLowerCase();
+        let iconClass = 'bi-file-earmark-arrow-down';
+        if (isCompleted) iconClass = 'bi-check-lg';
+        else if (isError) iconClass = 'bi-exclamation-triangle';
+        else if (isMerged) iconClass = 'bi-intersect';
         else if (fmt === 'mp3') iconClass = 'bi-music-note-beamed';
-        else if (fmt === 'flac') iconClass = 'bi-disc-fill';
-        else if (task.is_streaming) iconClass = 'bi-play-btn-fill';
+        else if (fmt === 'flac') iconClass = 'bi-disc';
+        else if (task.is_streaming || fmt === 'mp4') iconClass = 'bi-film';
+
+        const cardStateClass = isDownloading ? 'active-download' : (isCompleted ? 'is-completed' : (isError ? 'is-error' : ''));
 
         return `
-          <div class="task-card ${isDownloading ? 'active-download' : ''}">
+          <div class="task-card ${cardStateClass}">
             <div class="task-header">
               <div class="task-title-group">
                 <div class="task-icon-box">
                   <i class="bi ${iconClass}"></i>
                 </div>
-                <div>
-                  <div class="task-name">
-                    ${isMerged ? '<span class="badge-format" style="background: rgba(0, 255, 136, 0.15); border-color: var(--green-neon); color: var(--green-neon);"><i class="bi bi-intersect"></i> MERGED</span>' : ''}
-                    <span class="badge-format ${fmt}">${fmt.toUpperCase()}</span>
-                    ${task.resolution && fmt === 'mp4' ? `<span class="badge-format resolution">${task.resolution.toUpperCase()}</span>` : ''}
-                    ${task.filename || task.url}
+                <div class="task-title-col">
+                  <div class="task-name-row">
+                    ${isMerged ? '<span class="badge-pill merged">MERGED</span>' : ''}
+                    ${fmt ? `<span class="badge-pill ${fmt}">${fmt.toUpperCase()}</span>` : ''}
+                    ${task.resolution && fmt === 'mp4' ? `<span class="badge-pill resolution">${task.resolution.toUpperCase()}</span>` : ''}
+                    <div class="task-name" title="${task.filename || task.url}">${task.filename || task.url}</div>
                   </div>
-                  <div class="task-tags">
-                    ${task.category ? `<span class="tag tag-category ${task.category.toLowerCase()}"><i class="bi bi-folder-fill"></i> ${task.category.toUpperCase()}</span>` : ''}
-                    <span class="tag tag-threads"><i class="bi bi-cpu-fill"></i> ${task.connections} THREADS</span>
-                    <span class="tag tag-resumable">${task.resumable ? '⚡ RANGE ACCELERATED' : 'SINGLE STREAM'}</span>
-                    <span style="color: var(--text-dim)">• ${formatBytes(task.downloaded)} / ${formatBytes(task.total_size)}</span>
-                    ${task.directory ? `<span style="color: var(--text-dim); font-size: 11px;" title="${task.directory}">• <i class="bi bi-folder2"></i> ${task.directory.replace(/^.*\/Downloads/, '~/Downloads')}</span>` : ''}
+                  <div class="task-sub-meta">
+                    <span>${formatBytes(task.downloaded)} / ${formatBytes(task.total_size)}</span>
+                    ${task.category ? `<span>• ${task.category}</span>` : ''}
+                    <span>• ${task.connections} threads</span>
+                    ${task.directory ? `<span title="${task.directory}">• ${task.directory.replace(/^.*\/Downloads/, '~/Downloads')}</span>` : ''}
                   </div>
                 </div>
               </div>
               <div class="task-actions">
                 ${isDownloading ? `
-                  <button class="action-btn" onclick="taskAction('${task.id}', 'pause')" title="Pause Stream">
+                  <button class="action-btn" onclick="taskAction('${task.id}', 'pause')" title="Pause">
                     <i class="bi bi-pause-fill"></i>
                   </button>
                 ` : ''}
-                ${task.status === 'paused' || task.status === 'error' ? `
-                  <button class="action-btn" onclick="taskAction('${task.id}', 'start')" title="Resume Hyper-Speed">
-                    <i class="bi bi-play-fill" style="color: var(--green-neon)"></i>
+                ${task.status === 'paused' || isError ? `
+                  <button class="action-btn" onclick="taskAction('${task.id}', 'start')" title="Resume">
+                    <i class="bi bi-play-fill" style="color: var(--accent-green)"></i>
                   </button>
                 ` : ''}
-                ${task.status === 'completed' ? `
-                  <button class="action-btn" onclick="openFolder('${task.id}')" title="Show in Finder / Folder">
-                    <i class="bi bi-folder2-open" style="color: var(--cyan-neon)"></i>
+                ${isCompleted ? `
+                  <button class="action-btn" onclick="openFolder('${task.id}')" title="Show in Finder">
+                    <i class="bi bi-folder2-open" style="color: var(--accent-blue)"></i>
                   </button>
                 ` : ''}
-                <button class="action-btn" onclick="cancelTask('${task.id}')" title="Hapus dari daftar (file di disk tetap aman)">
+                <button class="action-btn danger" onclick="cancelTask('${task.id}')" title="Remove from list (file stays on disk)">
                   <i class="bi bi-x-lg"></i>
                 </button>
               </div>
             </div>
 
-            <div class="progress-section">
-              <div class="laser-progress-bar">
-                <div class="laser-fill" style="width: ${percent}%"></div>
+            ${isError && task.error ? `<div class="task-error-msg">${task.error}</div>` : ''}
+
+            <div class="progress-wrap">
+              <div class="progress-track">
+                <div class="progress-fill" style="width: ${percent}%"></div>
               </div>
-
-              ${threadLanesHtml}
-
-              <div class="metrics-bar">
-                <span>PROGRESS: <b>${percent}%</b></span>
-                <span class="metrics-speed">SPEED: <b>${speed.val} ${speed.unit}</b></span>
-                <span>ETA: <b>${formatDuration(task.eta)}</b></span>
+              ${threadStripHtml}
+              <div class="metrics-row">
+                <div class="metrics-left">
+                  <span>${percent}%</span>
+                  ${isDownloading ? `<span class="metrics-speed">${speed.val} ${speed.unit}</span>` : `<span>${task.status.charAt(0).toUpperCase() + task.status.slice(1)}</span>`}
+                </div>
+                <div>${isDownloading ? `ETA ${formatDuration(task.eta)}` : ''}</div>
               </div>
             </div>
           </div>
