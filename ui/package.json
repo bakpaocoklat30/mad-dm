@@ -23,7 +23,7 @@
       {
         "from": "../extension",
         "to": "extension",
-        "filter": ["*"]
+        "filter": ["**/*"]
       }
     ],
     "nsis": {
